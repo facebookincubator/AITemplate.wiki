@@ -14,7 +14,7 @@
 
 Softmax is a smooth approximation to arg max function. It is continuous and converge quickly at max and min of input vector and thus widely applied to various neural networks. Mathematically, it takes a vector z of K real numbers as input  and normalize to probabilities them with exponentials of the input vector. 
 
-
+![](https://github.com/facebookincubator/AITemplate/blob/main/docs/image/softmax.png)
 
 In computer science, before taking exponentials of the input, we have to subtract maximum of the vector to avoid overflow.
 ```python
@@ -39,6 +39,8 @@ GPU (graphics processing units) is a computer designed for parallel processing. 
 * Grid and block are logical partition of GPU. At actual implementation, in a GPU, the basic unit of execution is the warp. A warp is a colletion of 32 threads that are executed simultaneously by a streaming multiprocessor (SM).  
     * **Within a wrap, there is a software abstraction of “register cache”.** It is an optimization technique that develops a virtual caching layer for threads in a single warp. This abstraction helps optimize kernels that use shared memory to cache thread inputs.
     * In 2012, NVIDIA introduced the primitive functions `shfl_*_sync(m, r, t)` . It can issuing thread to share a value stored in register `r` while reading the value shared by thread `t` in the same warp (`m` is a 32-bit mask of participating threads within the warp). This way, GPU can performe reduction within a wrap without accessing shared memory and achieve higher bandwdith.
+
+![](https://github.com/facebookincubator/AITemplate/blob/main/docs/image/gpu_grid_block.png)
 
 ## Implementation of Softmax - Reduction across Threads 
 
@@ -317,9 +319,25 @@ __global void softmax_block_smem_half(
 
 When `K` is small, we shall use wrap reduction and when `K` is large, we shall use block reduction. However, what’s the threshold for `K`? We run experiment on NVIDIA A100 to get that threshold. The input size is `[4096, 128*2]` where `i = 2,3,4, ..,64`.
 
+| pack_size=1 | pack_size=2 |
+|-------------|-------------|
+| ![](https://github.com/facebookincubator/AITemplate/blob/main/docs/image/pack_size_1.png) | ![](https://github.com/facebookincubator/AITemplate/blob/main/docs/image/pack_size_2.png) |
+
+| pack_size=4 | pack_size=8 |
+|-------------|-------------|
+| ![](https://github.com/facebookincubator/AITemplate/blob/main/docs/image/pack_size_4.png) | ![](https://github.com/facebookincubator/AITemplate/blob/main/docs/image/pack_size_8.png) |
+
+
 We can observe that WrapReduce is very efficient compared to block reduce when `pack_size` is small. But when `pack_size` is large, `wrapReduce` and `blockReduce` can match each others’ performance for a wide range of `K`. Among different `pack_sizes`, the larger the read vector is, i.e. larger `pack_size`, the quicker we can process data.
 
-With this setup, we learn the required threshold K for different pack_size on NVIDIA A100. I also highlighted it as a **yellow circle** in the graph.
+With this setup, we learn the required threshold `K` for different pack_size on NVIDIA A100. I also highlighted it as a **yellow circle** in the graph.
+
+| Pack Size | Threshold K |
+|-----------|-------------|
+|         1 |        1408 |
+|         2 |        1152 |
+|         4 |        1920 |
+|         8 |        3840 |
 
 
 ## Comparing All implementations with **Oneflow Implementation**.
@@ -328,6 +346,8 @@ Oneflow softmax is the state-of-the art implementation for softmax kernel. This 
 
 * By comparing with oneflow, we at most 50% speedup when `pack size` is 8.
 * On average we have 10% gain when the reduction dimension `K < 4000`, which is the mostly used case for softmax operation.
+
+![](https://github.com/facebookincubator/AITemplate/blob/main/docs/image/vs_oneflow.png)
 
 # References
 
