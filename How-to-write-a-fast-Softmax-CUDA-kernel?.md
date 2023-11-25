@@ -146,7 +146,7 @@ __global void softmax_stored_locally_multi_dim(const half4* input, half4* output
    const int64_t row_offset = row * (n >> 2);
    const half4* row_x = input + row_offset;
    half4* row_y = output + row_offset;
-   float local_max[1] = {-Inf<float>()};ujtgflfteelejgkijnuriijhktebdlbr
+   float local_max[1] = {-Inf<float>()};
 #pragma unroll
    for (int pack_id = 0; pack_id < num_packs; ++pack_id) {
      const int col = pack_id * blockDim.x + tid;
