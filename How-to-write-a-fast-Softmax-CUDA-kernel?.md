@@ -71,7 +71,7 @@ __inline__ __device__ T warpReduceMax(T* val, int thread_group_width = 32) {
     * Each thread processes `K/32` columns. (Each thread process every `pack_size` in the inner loop.)
     * Each block processes `4` rows, `32` columns.
     * Each grid processes `M/4` rows.
-* Assuming `input[M, K]`, we use vector read with pack_size as length. When `K/pack_size < 32`. We launch `M*K/pack_size/128` blocks and `128` threads, each block is further partition into two dimensions x and y, where on x dimension we perform wrap reduction on columns, on y dimension we parallelize independent row operations. But this time the wrap size is `K/pack_size`.
+* Assuming `input[M, K]`, we use vector read with pack_size as length. When `K/pack_size < 32`. We launch `M*K/pack_size/128` blocks and `128` threads, each block is further partition into two dimensions x and y, where on x dimension we perform wrap reduction on columns, on y dimension we parallelize independent row operations. But this time the wrap size for wrapReduce method is `K/pack_size`.
     * i.e. `GridDim = <MK/128/pack_size>, BlockDim = <K/pack_size, 128/K*pack_size>`
     * Each thread processes `pack_size` columns. 
     * Each block processes `128/K*pack_size` rows, `K/pack_size` columns. 
